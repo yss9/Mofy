@@ -23,14 +23,12 @@ from .models import Board, Comment, Like, TagName, ReportBoardList, TagBoard, Ph
 def pal_crt(image):
 
     save_folder = 'media/uploads/'
-    input = Image.open(image)
-    output = remove(input)
-    output.save('./media/uploads/mid_result.png')
-    mid_result_image = PhotoSave()
-    mid_result_image.image = 'uploads/mid_result_image.png'
-    mid_result_image.save()
-    img = Image.open('./media/uploads/mid_result.png')
-    colors, pixel_count = extcolors.extract_from_image(img)
+    with Image.open(image) as input_image:
+        output = remove(input_image)
+    colors, _ = extcolors.extract_from_image(output)
+    if not colors:
+        return None
+    output.save(os.path.join(save_folder, 'mid_result.png'))
 
     image_size = (len(colors) * 50, 100)
     pixel_width = image_size[0] // len(colors)
@@ -61,7 +59,11 @@ class Test(APIView):
         phts = PhotoSave()
         phts.before_image = request.data['before_image']
         image = request.data['before_image']
-        pal_crt(image)
+        if pal_crt(image) is None:
+            return Response(
+                {'code': 'no_foreground_colors'},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
         phts.middle_image = 'uploads/mid_result.png'
         phts.result_image = 'uploads/result.png'
         phts.save()
