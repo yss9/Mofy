@@ -74,22 +74,16 @@ class SearchHistoryView(APIView):
 @permission_classes([IsAuthenticated])
 class PopularSearchView(APIView):
     def get(self, request):
-        # 가장 많이 검색된 인기 검색어를 가져오기 (order by count)
-        popular_search = SearchHistory.objects.values('query') \
-            .annotate(search_count=Sum('count')) \
-            .order_by('-search_count')[:5]
-
-        # popular_search에서 검색어만 추출
-        popular_queries = [item['query'] for item in popular_search]
-
-        return Response({
-            "success": True,
-            "popular_results1": popular_queries[0],
-            "popular_results2": popular_queries[1],
-            "popular_results3": popular_queries[2],
-            "popular_results4": popular_queries[3],
-            "popular_results5": popular_queries[4],
-        }, status=status.HTTP_201_CREATED)
+        limit = 5
+        ranking = (
+            SearchHistory.objects.values('query')
+            .annotate(search_count=Sum('count'))
+            .order_by('-search_count', 'query')[:limit]
+        )
+        queries = [row['query'] for row in ranking]
+        queries.extend([None] * (limit - len(queries)))
+        results = {f'popular_results{rank}': query for rank, query in enumerate(queries, 1)}
+        return Response({'success': True, **results}, status=status.HTTP_200_OK)
 
 @authentication_classes([JWTAuthentication])  # JWTAuthentication을 사용하여 토큰 검증
 @permission_classes([IsAuthenticated])  # 인증된 사용자만 접근 허용
