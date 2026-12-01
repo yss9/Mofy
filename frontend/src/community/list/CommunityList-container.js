@@ -6,13 +6,10 @@ import axios from "axios";
 import * as S from "../../../src/community/list/CommunityList-styles";
 import {FireFilledIcon, Searchbar, SearchbarInput} from "../searchbars/01/Searchbars01-styles";
 import _ from "lodash";
-import{v4 as uuidv4} from "uuid"
+import {splitTitle} from "./splitTitle.mjs";
 import {getDate} from "../../commons/libraries/utils";
 import Cookies from "js-cookie"
 import {Button} from "antd";
-
-const SECRET = "!@#$";
-
 
 export default function CommunityList() {
 
@@ -78,13 +75,8 @@ export default function CommunityList() {
     router.push("/community/new");
   }
 
-  let eventData ;
-
-  const onClickMoveToBoardDetail = (event) => {
-    router.push(`/community/${event.target.id}`);
-    console.log(event.target.id)
-
-
+  const onClickMoveToBoardDetail = (boardID) => {
+    router.push(`/community/${boardID}`);
   };
 
 
@@ -122,14 +114,12 @@ export default function CommunityList() {
             {reqData.filter(el => el.title.includes(keyword)).map(el => (
                     <S.Row key={el.boardID}>
 
-                        <S.ColumnTitle id={el.boardID}  props = {eventData} onClick={onClickMoveToBoardDetail} >
+                        <S.ColumnTitle id={el.boardID} onClick={() => onClickMoveToBoardDetail(el.boardID)}>
 
-                            {el.title
-                                .replaceAll(keyword, `${SECRET}${keyword}${SECRET}`)
-                                .split(SECRET)
-                                .map((el, index) => (
-                                    <S.TextToken key={uuidv4()} isMatched={keyword === el}>
-                                        {el}
+                            {splitTitle(el.title, keyword)
+                                .map((segment) => (
+                                    <S.TextToken key={segment.start} isMatched={segment.matched}>
+                                        {segment.text}
                                     </S.TextToken>
                                 ))}
                         </S.ColumnTitle>
