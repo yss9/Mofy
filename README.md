@@ -171,7 +171,7 @@ yarn dev                        # http://localhost:3000
 
 서버 실행 후 `http://localhost:3000/mainPage`로 접속합니다.
 
-> **알려진 제한** 현재 저장소에서는 프론트엔드가 `/palcreate/`를 호출하지만 백엔드 팔레트 API는 `/Test/`로 등록되어 있어([`backend/community/urls.py`](backend/community/urls.py)), 그대로 실행하면 컬러 팔레트 화면이 동작하지 않습니다.
+팔레트 화면은 `/palcreate/`를 사용하며 기존 `/Test/` 경로도 같은 요청을 처리합니다. 두 경로 모두 로그인한 사용자가 마지막으로 올린 사진의 결과를 반환합니다. 기존 DB는 `python manage.py migrate`로 갱신하세요. 소유자를 확인할 수 없는 이전 사진은 DB에 보존하고 조회 대상에서 제외합니다. 로컬 개발용 미디어 URL은 직접 접근할 수 있으므로 민감한 사진은 사용하지 마세요.
 
 <br>
 

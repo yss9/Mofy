@@ -27,6 +27,7 @@ urlpatterns = [
     path('chat/', Chat.as_view()),
     path('message_box/<int:pk>/', MessageBox.as_view()),
     path('message_detail/<int:pk>/',MessageDetail.as_view()),
+    path('palcreate/', Test.as_view(), name='palette'),
     path('Test/', Test.as_view())
 
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

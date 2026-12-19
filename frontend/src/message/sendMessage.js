@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
-import Cookies from "js-cookie";
+import React from "react";
+import useMailbox from "./useMailbox";
 import {
     Wrapper,
     ConsentWrapper,
@@ -22,27 +21,7 @@ import {
 } from "../../styles/styles/BoardsMessage";
 
 export default function MySendMessage() {
-    const [messages, setMessages] = useState([]);
-    const accessToken = Cookies.get('access_token');
-
-    const fetchMessages = async () => {
-        try {
-            const response = await axios.get("http://localhost:8000/message_box/1/", {
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                },
-            });
-            setMessages(response.data);
-        } catch (error) {
-            console.error("서버 요청 오류:", error);
-        }
-    };
-
-    useEffect(() => {
-        if (accessToken) {
-            fetchMessages();
-        }
-    }, [accessToken]);
+    const { messages, notice, refresh } = useMailbox(1, "보낸 쪽지가 없습니다.");
 
     const onClickMarket = () => {
         window.location.href = "http://localhost:3000/marketBoard/"
@@ -67,14 +46,15 @@ export default function MySendMessage() {
                     <TitleWrapper>
                         <Title>보낸 메세지함</Title>
                         <AddNoteButtonWrapper>
-                            <AddNoteButton onClick={fetchMessages}>새로고침</AddNoteButton>
+                            <AddNoteButton onClick={refresh}>새로고침</AddNoteButton>
                             <GoOutBtn onClick={onClickMarket}>✕</GoOutBtn>
                         </AddNoteButtonWrapper>
                     </TitleWrapper>
                     <NoteList>
-                        {messages.map((message, index) => (
+                        {notice && <p role="status">{notice}</p>}
+                        {messages?.map((message, index) => (
                             <React.Fragment key={message.id}>
-                                <NoteItem>{message.message}</NoteItem>
+                                <NoteItem>{message.receive_name ?? message.receiveID}: {message.message}</NoteItem>
                                 {index !== messages.length - 1 && <Line />}
                             </React.Fragment>
                         ))}

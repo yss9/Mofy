@@ -15,6 +15,9 @@ class SearchHistory(models.Model):
 
     class Meta:
         ordering = ['-searched_at']
+        indexes = [
+            models.Index(fields=['query', 'count'], name='study_query_count'),
+        ]
 
     def __str__(self):
         return f'{self.user.username} searched {self.query} at {self.searched_at}'
