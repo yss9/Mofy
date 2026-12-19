@@ -1,0 +1,57 @@
+diff --git a/community/migrations/0004_message_compat.py b/community/migrations/0004_message_compat.py
+new file mode 100644
+index 0000000..b3296e7
+--- /dev/null
++++ b/community/migrations/0004_message_compat.py
+@@ -0,0 +1,44 @@
++from django.db import migrations, models, transaction
++from django.db.models import OuterRef, Subquery
++
++
++def backfill_login_ids(apps, schema_editor):
++    Message = apps.get_model("community", "Message")
++    User = apps.get_model("accounts", "User")
++    database = schema_editor.connection.alias
++    users = User.objects.using(database)
++    # 0003 stored user FKs but no snapshot of either login ID at send time.
++    # Roll an ORM error back to this savepoint before SQLite's schema editor checks FKs.
++    with transaction.atomic(using=database):
++        Message.objects.using(database).update(
++            send_name=Subquery(users.filter(pk=OuterRef("sendID_id")).values("userID")[:1]),
++            receive_name=Subquery(users.filter(pk=OuterRef("receiveID_id")).values("userID")[:1]),
++        )
++
++
++class Migration(migrations.Migration):
++    dependencies = [
++        ("community", "0003_rename_image_photosave_before_image_and_more"),
++    ]
++
++    operations = [
++        migrations.AlterField(
++            model_name="message", name="boardID",
++            field=models.ForeignKey(to="community.board", on_delete=models.CASCADE,
++                                    db_column="boardID", null=True, blank=True),
++        ),
++        migrations.AddField(
++            model_name="message", name="send_name", field=models.TextField(max_length=100, null=True),
++        ),
++        migrations.AddField(
++            model_name="message", name="receive_name", field=models.TextField(max_length=100, null=True),
++        ),
++        # A later boardless message has no valid required boardID under 0003.
++        migrations.RunPython(backfill_login_ids),
++        migrations.AlterField(
++            model_name="message", name="send_name", field=models.TextField(max_length=100),
++        ),
++        migrations.AlterField(
++            model_name="message", name="receive_name", field=models.TextField(max_length=100),
++        ),
++    ]
+diff --git a/community/models.py b/community/models.py
+index 7d429d0..ad094db 100644
+--- a/community/models.py
++++ b/community/models.py
+@@ -53,0 +54,2 @@ class Message(models.Model):
++    boardID = models.ForeignKey(Board, on_delete=models.CASCADE, db_column='boardID',
++                                null=True, blank=True)
