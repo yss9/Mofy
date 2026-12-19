@@ -1,9 +1,12 @@
-import os
+from io import BytesIO
+from uuid import uuid4
+
+from django.core.files.base import ContentFile
 from datetime import date, timedelta, datetime
 
 from django.http import JsonResponse
 from rembg import remove
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, UnidentifiedImageError
 import extcolors
 
 
@@ -22,13 +25,12 @@ from .models import Board, Comment, Like, TagName, ReportBoardList, TagBoard, Ph
 
 def pal_crt(image):
 
-    save_folder = 'media/uploads/'
     with Image.open(image) as input_image:
+        image_format = input_image.format
         output = remove(input_image)
     colors, _ = extcolors.extract_from_image(output)
     if not colors:
         return None
-    output.save(os.path.join(save_folder, 'mid_result.png'))
 
     image_size = (len(colors) * 50, 100)
     pixel_width = image_size[0] // len(colors)
@@ -41,31 +43,46 @@ def pal_crt(image):
         draw.rectangle([x_position, 0, x_position + pixel_width, image_size[1]], fill=color)
         x_position += pixel_width
 
-    save_path = os.path.join(save_folder, 'result.png')
-    rs_image.save(save_path)
-    return rs_image
+    return output, rs_image, image_format
+
+
+def _png(image, name):
+    stream = BytesIO()
+    image.save(stream, format="PNG")
+    return ContentFile(stream.getvalue(), name=name)
 
 
 @permission_classes([IsAuthenticated])
 class Test(APIView):
 
     def get(self, request):
-        image = PhotoSave.objects.last()
-        serializer = PhotoSaveSerializers(image)
-        return Response(serializer.data, status= status.HTTP_200_OK)
-
+        image = PhotoSave.objects.filter(owner=request.user).last()
+        if image is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response(PhotoSaveSerializers(image).data)
 
     def post(self, request):
-        phts = PhotoSave()
-        phts.before_image = request.data['before_image']
-        image = request.data['before_image']
-        if pal_crt(image) is None:
+        image = request.data.get("before_image")
+        if not image:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+        try:
+            result = pal_crt(image)
+        except (UnidentifiedImageError, Image.DecompressionBombError):
+            return Response({"code": "invalid_image"}, status=status.HTTP_400_BAD_REQUEST)
+        if result is None:
             return Response(
                 {'code': 'no_foreground_colors'},
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
-        phts.middle_image = 'uploads/mid_result.png'
-        phts.result_image = 'uploads/result.png'
+        image.seek(0)
+        key = uuid4().hex
+        image.name = key + "." + result[2].lower()
+        phts = PhotoSave(
+            owner=request.user,
+            before_image=image,
+            middle_image=_png(result[0], key + "-middle.png"),
+            result_image=_png(result[1], key + "-result.png"),
+        )
         phts.save()
         return Response(status=status.HTTP_200_OK)
 

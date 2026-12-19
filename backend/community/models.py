@@ -22,6 +22,7 @@ class Board(models.Model):
 
 
 class PhotoSave(models.Model):
+    owner = models.ForeignKey(User, null=True, on_delete=models.CASCADE)
     before_image = models.ImageField(blank=True, null=True, upload_to="uploads")
     middle_image = models.ImageField(blank=True, null=True, upload_to="uploads")
     result_image = models.ImageField(blank=True, null=True, upload_to="uploads")
