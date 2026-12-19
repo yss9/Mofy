@@ -55,7 +55,7 @@ export default function BoardsNotePage() {
                         {notice && <p role="status">{notice}</p>}
                         {messages?.map((message, index) => (
                             <React.Fragment key={message.id}>
-                                <NoteItem>{message.send_name}: {message.message}</NoteItem>
+                                <NoteItem>{message.send_name ?? message.sendID}: {message.message}</NoteItem>
                                 {index !== messages.length - 1 && <Line />}
                             </React.Fragment>
                         ))}

@@ -54,7 +54,7 @@ export default function MySendMessage() {
                         {notice && <p role="status">{notice}</p>}
                         {messages?.map((message, index) => (
                             <React.Fragment key={message.id}>
-                                <NoteItem>{message.receive_name}: {message.message}</NoteItem>
+                                <NoteItem>{message.receive_name ?? message.receiveID}: {message.message}</NoteItem>
                                 {index !== messages.length - 1 && <Line />}
                             </React.Fragment>
                         ))}
