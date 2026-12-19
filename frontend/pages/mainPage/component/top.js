@@ -18,7 +18,8 @@ const TopComponent = ({setIsLoggedIn, isLoggedIn}) => {
     const [recentSearch3, setRecentSearch3] = useState([null]);
     const [recentSearch4, setRecentSearch4] = useState([null]);
     const [recentSearch5, setRecentSearch5] = useState([null]);
-    const [popularSearch, setPopularSearch] = useState([null]);
+    const [popularSearch, setPopularSearch] = useState({ status: 'loading', terms: [] });
+    const accessToken = Cookies.get('access_token');
     const [recommendSearch1, setRecommendSearch1] = useState([null]);
     const [recommendSearch2, setRecommendSearch2] = useState([null]);
     const [recommendSearch3, setRecommendSearch3] = useState([null]);
@@ -78,26 +79,21 @@ const TopComponent = ({setIsLoggedIn, isLoggedIn}) => {
     }, []);
 
     useEffect(() => {
-        const fetchData = async() => {
-            try {
-                const response = await axios.get('http://127.0.0.1:8000/search/popular/', {
-                    headers: {
-                        Authorization: `Bearer ${accessToken}`,
-                    },
-                });
-
-                console.log("인기검색어 리스트")
-                console.log(response.data)
-                setPopularSearch(response.data);
-
-                console.log(setPopularSearch);
-            } catch (error) {
-                console.error('서버 요청 오류:', error);
-            }
-        }
-        fetchData();
-    }, []);
-
+        if (!accessToken) return;
+        let current = true;
+        setPopularSearch({ status: 'loading', terms: [] });
+        axios.get('http://127.0.0.1:8000/search/popular/', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        }).then(({ data }) => {
+            const terms = [1, 2, 3, 4, 5]
+                .map(rank => data[`popular_results${rank}`])
+                .filter(term => typeof term === 'string' && term.length > 0);
+            if (current) setPopularSearch({ status: 'ready', terms });
+        }).catch(() => {
+            if (current) setPopularSearch({ status: 'error', terms: [] });
+        });
+        return () => { current = false; };
+    }, [accessToken]);
 
     const renderSearchResults = (results) => {
         console.log("Rendering Search Results:", results);
@@ -124,7 +120,6 @@ const TopComponent = ({setIsLoggedIn, isLoggedIn}) => {
             });
     }
 
-    const accessToken = Cookies.get('access_token');
 
     const axiosConfig = {
         headers: {
@@ -272,66 +267,18 @@ const TopComponent = ({setIsLoggedIn, isLoggedIn}) => {
                             {isLoggedIn ? (
                                 <PopularSearchWrapper>
                                     <PopularSearchText>인기검색어</PopularSearchText>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>1.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit} data-text={popularSearch.popular_results1}>
-                                            {popularSearch.popular_results1}
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>2.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit} data-text={popularSearch.popular_results2}>
-                                            {popularSearch.popular_results2}
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>3.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit} data-text={popularSearch.popular_results3}>
-                                            {popularSearch.popular_results3}
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>4.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit} data-text={popularSearch.popular_results4}>
-                                            {popularSearch.popular_results4}
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>5.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit} data-text={popularSearch.popular_results5}>
-                                            {popularSearch.popular_results5}
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>6.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit}>
-                                            운동화
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>7.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit}>
-                                            기모
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>8.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit}>
-                                            잠옷
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>9.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit}>
-                                            셋업
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
-                                    <PopularSearchItemsWrapper>
-                                        <Rate>10.</Rate>
-                                        <PopularSearchItems onClick={onTagClickSubmit}>
-                                            블록코어
-                                        </PopularSearchItems>
-                                    </PopularSearchItemsWrapper>
+                                    {!accessToken && <p>인기 검색어를 보려면 로그인하세요.</p>}
+                                    {accessToken && popularSearch.status === 'loading' && <p role="status">인기 검색어를 불러오는 중입니다.</p>}
+                                    {accessToken && popularSearch.status === 'error' && <p role="alert">인기 검색어를 불러오지 못했습니다.</p>}
+                                    {accessToken && popularSearch.status === 'ready' && popularSearch.terms.length === 0 && <p>아직 인기 검색어가 없습니다.</p>}
+                                    {accessToken && popularSearch.terms.map((term, index) => (
+                                        <PopularSearchItemsWrapper key={term}>
+                                            <Rate>{index + 1}.</Rate>
+                                            <PopularSearchItems onClick={onTagClickSubmit} data-text={term}>
+                                                {term}
+                                            </PopularSearchItems>
+                                        </PopularSearchItemsWrapper>
+                                    ))}
                                 </PopularSearchWrapper>
                             ):(
                                 <></>
